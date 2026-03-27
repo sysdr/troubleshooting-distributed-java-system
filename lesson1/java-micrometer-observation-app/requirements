@@ -1,0 +1,21 @@
+Lesson 1 — environment prerequisites
+===================================
+
+Required
+--------
+- Java 17 or newer (JDK for build and run)
+- Apache Maven 3.8+ (3.9.x recommended)
+- curl
+- ss (iproute2; usually preinstalled on Linux)
+
+Optional
+--------
+- Docker Engine (for Docker-based build/run paths in setup.sh)
+- Bash 4+ (for scripts)
+
+Quick install (examples)
+------------------------
+- Ubuntu/Debian: sudo apt install openjdk-17-jdk maven curl iproute2
+- Or run ./install-tools.sh from this project directory to install JDK + Maven under ~/opt without sudo.
+
+No Python packages are required; this file is not a pip requirements.txt.

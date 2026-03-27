@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Observation Dashboard</title>
+  <style>
+    body { font-family: sans-serif; margin: 20px; background: #ffffff; color: #111827; }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+    .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); }
+    .value { font-size: 24px; font-weight: 700; margin-top: 8px; word-break: break-all; color: #0f172a; }
+    .muted { color: #475569; }
+    section { margin-top: 28px; }
+    h1 { color: #0f172a; }
+    h2 { font-size: 1.1rem; margin-bottom: 8px; color: #0f172a; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0; }
+    th { color: #334155; }
+    code { font-size: 12px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Observation Dashboard</h1>
+  <p class="muted">Micrometer Observation: <strong>metrics</strong> (timers), <strong>traces</strong> (trace/span IDs), <strong>logs</strong> (traceId/spanId in MDC). Auto-refresh every 2s.</p>
+  <div class="grid">
+    <div class="card"><div>HTTP Request Count</div><div class="value" id="reqCount">0</div></div>
+    <div class="card"><div>JVM Memory Used</div><div class="value" id="jvmMemory">0</div></div>
+    <div class="card"><div>System CPU Usage</div><div class="value" id="cpuUsage">0</div></div>
+  </div>
+
+  <section>
+    <h2>Request flow (traces)</h2>
+    <p class="muted">Brave + Micrometer Tracing: each HTTP request gets a traceId/spanId (also injected into log lines via MDC).</p>
+    <div class="grid">
+      <div class="card"><div>traceId</div><div class="value" id="traceId">—</div></div>
+      <div class="card"><div>spanId</div><div class="value" id="spanId">—</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Observation timings (metrics)</h2>
+    <p class="muted">Handlers record observations as timers/counters (e.g. <code>@Observed</code>, manual <code>Observation</code>).</p>
+    <div class="card" style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Metric</th><th>Type</th><th>Tags</th><th>Measurements</th></tr></thead>
+        <tbody id="obsRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <script>
+    async function metric(name) {
+      const r = await fetch('/actuator/metrics/' + name);
+      const d = await r.json();
+      return (d.measurements && d.measurements[0] && d.measurements[0].value) || 0;
+    }
+    async function refresh() {
+      const [req, mem, cpu] = await Promise.all([
+        metric('http.server.requests'),
+        metric('jvm.memory.used'),
+        metric('system.cpu.usage')
+      ]);
+      document.getElementById('reqCount').textContent = req.toFixed(0);
+      document.getElementById('jvmMemory').textContent = mem.toFixed(0);
+      document.getElementById('cpuUsage').textContent = cpu.toFixed(4);
+
+      try {
+        const tr = await fetch('/observe/api/tracing');
+        const tj = await tr.json();
+        document.getElementById('traceId').textContent = tj.traceId || tj.message || '—';
+        document.getElementById('spanId').textContent = tj.spanId || '—';
+      } catch (e) {
+        document.getElementById('traceId').textContent = 'err';
+        document.getElementById('spanId').textContent = 'err';
+      }
+
+      try {
+        const om = await fetch('/observe/api/observation-metrics');
+        const rows = await om.json();
+        const tbody = document.getElementById('obsRows');
+        tbody.innerHTML = '';
+        rows.forEach(function (row) {
+          const tr = document.createElement('tr');
+          const meas = row.measurements || {};
+          const measStr = Object.keys(meas).map(function (k) { return k + '=' + (meas[k].toFixed ? meas[k].toFixed(6) : meas[k]); }).join('; ');
+          tr.innerHTML = '<td><code>' + row.name + '</code></td><td>' + row.type + '</td><td>' + (row.tags || '') + '</td><td>' + measStr + '</td>';
+          tbody.appendChild(tr);
+        });
+      } catch (e) {
+        document.getElementById('obsRows').innerHTML = '<tr><td colspan="4">Could not load observation metrics</td></tr>';
+      }
+    }
+    setInterval(refresh, 2000);
+    refresh();
+  </script>
+</body>
+</html>
