@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Lesson 3 Dashboard</title>
+  <style>
+    body { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial; margin: 32px; background: #f7f7f7; }
+    .box { background: white; border-radius: 10px; padding: 16px; margin-bottom: 12px; border: 1px solid #e9e9e9; }
+    .val { font-size: 26px; font-weight: 750; color: #0057b8; }
+    .small { color: #555; font-size: 12px; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { padding: 8px; border-bottom: 1px solid #eee; text-align: left; font-size: 13px; }
+    th { color: #333; font-weight: 650; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+  </style>
+</head>
+<body>
+  <h2>Lesson 3 Metrics Dashboard</h2>
+  <div class="box">Gateway HTTP requests: <span id="gw" class="val">0</span></div>
+  <div class="box">Backend HTTP requests: <span id="be" class="val">0</span></div>
+  <div class="box">
+    Demo traces: <span id="traces" class="val">0</span>
+    <div class="small">Avg backend duration: <code id="avgDurMs">0</code> ms | Max backend duration: <code id="maxDurMs">0</code> ms</div>
+    <div class="small">Last correlationId: <code id="lastCid">-</code></div>
+  </div>
+
+  <div class="box">
+    Recent traces (correlationId -> backend duration)
+    <table>
+      <thead>
+        <tr><th>When</th><th>Correlation ID</th><th>Backend Duration</th></tr>
+      </thead>
+      <tbody id="events"></tbody>
+    </table>
+  </div>
+  <script>
+    function fmtTime(ms) {
+      if (!ms) return '-';
+      const d = new Date(ms);
+      return d.toLocaleTimeString();
+    }
+
+    async function refreshSummary() {
+      const r = await fetch('/api/dashboard/summary');
+      const s = await r.json();
+      document.getElementById('gw').textContent = (s.gatewayHttpRequests ?? 0).toFixed(0);
+      document.getElementById('be').textContent = (s.backendHttpRequests ?? 0).toFixed(0);
+      document.getElementById('traces').textContent = (s.tracesCount ?? 0).toFixed(0);
+      document.getElementById('avgDurMs').textContent = Number(s.avgBackendDurationMs ?? 0).toFixed(0);
+      document.getElementById('maxDurMs').textContent = Number(s.maxBackendDurationMs ?? 0).toFixed(0);
+      document.getElementById('lastCid').textContent = s.lastTraceCorrelationId ?? '-';
+    }
+
+    async function refreshEvents() {
+      const r = await fetch('/api/dashboard/events');
+      const events = await r.json();
+      const tbody = document.getElementById('events');
+      tbody.innerHTML = '';
+      (events ?? []).slice().reverse().slice(0, 12).forEach(e => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${fmtTime(e.timestampMs)}</td>
+          <td><code>${e.correlationId ?? '-'}</code></td>
+          <td>${Number(e.backendDurationMs ?? 0).toFixed(0)} ms</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      if ((events ?? []).length === 0) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td colspan="3" style="color:#666;">No demo traces yet.</td>`;
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function refresh() {
+      await Promise.allSettled([refreshSummary(), refreshEvents()]);
+    }
+
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>

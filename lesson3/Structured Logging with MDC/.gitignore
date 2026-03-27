@@ -1,0 +1,12 @@
+logs/
+*.log
+*.pid
+.gateway_pid
+.backend_pid
+
+gateway-service/target/
+backend-service/target/
+
+.DS_Store
+.idea/
+.vscode/

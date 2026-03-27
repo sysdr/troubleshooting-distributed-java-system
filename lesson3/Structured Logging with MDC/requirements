@@ -1,0 +1,6 @@
+Runtime requirements for lesson3:
+- Java 17+
+- Maven 3.9+
+- curl
+- python3
+- Docker (optional, for container cleanup commands)
