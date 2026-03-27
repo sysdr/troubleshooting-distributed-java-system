@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tracing Demo Dashboard</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; background: #f8fafc; color: #0f172a; }
+    h1 { margin-top: 0; }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+    .card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; }
+    .value { font-size: 22px; font-weight: 700; margin-top: 8px; color: #0369a1; }
+    .muted { color: #475569; font-size: 14px; }
+    a { color: #0369a1; }
+  </style>
+</head>
+<body>
+  <h1>Tracing Demo Dashboard</h1>
+  <p class="muted">Actuator metrics and Zipkin service discovery. Refresh after running demo traffic.</p>
+  <div class="grid">
+    <div class="card"><div>HTTP server requests (count)</div><div class="value" id="reqCount">—</div></div>
+    <div class="card"><div>JVM memory used (bytes)</div><div class="value" id="jvmMem">—</div></div>
+    <div class="card"><div>Zipkin services registered</div><div class="value" id="zkCount">—</div></div>
+  </div>
+  <p class="muted" style="margin-top:20px;">Zipkin UI: <a href="http://localhost:9411" target="_blank" rel="noopener">http://localhost:9411</a></p>
+  <script>
+    async function metric(name) {
+      const r = await fetch('/actuator/metrics/' + encodeURIComponent(name));
+      if (!r.ok) return null;
+      const d = await r.json();
+      const v = d.measurements && d.measurements[0] && d.measurements[0].value;
+      return v == null ? null : v;
+    }
+    async function refresh() {
+      try {
+        const req = await metric('http.server.requests');
+        document.getElementById('reqCount').textContent =
+          req == null ? 'n/a' : Number(req).toFixed(0);
+      } catch (e) { document.getElementById('reqCount').textContent = 'err'; }
+      try {
+        const mem = await metric('jvm.memory.used');
+        document.getElementById('jvmMem').textContent =
+          mem == null ? 'n/a' : Number(mem).toFixed(0);
+      } catch (e) { document.getElementById('jvmMem').textContent = 'err'; }
+      try {
+        const s = await fetch('/api/dashboard/summary');
+        const j = await s.json();
+        const c = j.zipkinServiceCount;
+        document.getElementById('zkCount').textContent =
+          (c == null || c === undefined) ? 'n/a' : String(c);
+      } catch (e) { document.getElementById('zkCount').textContent = 'err'; }
+    }
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+Lesson 2 — environment prerequisites
+=====================================
+
+Required
+--------
+- Java 17 or newer (JDK)
+- Apache Maven 3.8+ (3.9.x recommended)
+- curl
+- Docker Engine + Docker Compose v2 (for Zipkin and OpenTelemetry Collector)
+- Bash 4+
+
+Optional
+--------
+- fuser (often in psmisc) — used by scripts to free TCP ports 8080/8081 if busy
+- ss / iproute2 — useful for troubleshooting listeners
+
+Quick install (examples)
+------------------------
+- Ubuntu/Debian: sudo apt install openjdk-17-jdk maven curl docker.io docker-compose-plugin
+- Or install JDK + Maven under ~/opt (see lesson1) and add them to PATH.
+
+This file is not a Python pip requirements.txt; no pip packages are required.

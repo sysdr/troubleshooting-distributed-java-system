@@ -1,0 +1,15 @@
+# Maven build output
+**/target/
+
+# OpenTelemetry Java agent (downloaded by setup.sh; large binary)
+tracing-demo/agent/*.jar
+
+# Runtime artifacts from local runs
+*.log
+*.pid
+
+# Editor / OS
+.DS_Store
+.idea/
+*.iml
+.vscode/
